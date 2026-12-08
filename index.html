@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Quiz Website</title>
+<title>Quiz Examination Portal</title>
 
 <style>
 * {
@@ -26,12 +26,11 @@ body {
 
 header {
     text-align: center;
-    margin-bottom: 35px;
+    margin-bottom: 30px;
 }
 
 header h1 {
     font-size: 36px;
-    margin-bottom: 8px;
 }
 
 header p {
@@ -46,30 +45,29 @@ header p {
     box-shadow: 0 12px 35px #100c2c66;
 }
 
-h2 {
-    margin-top: 0;
-}
+h2 { margin-top: 0; }
 
-.menu {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-    gap: 18px;
-    margin-top: 25px;
+input {
+    width: 100%;
+    padding: 15px;
+    margin: 10px 0 18px;
+    border: 2px solid #ded3f5;
+    border-radius: 10px;
+    font-size: 16px;
 }
 
 button {
     border: none;
     border-radius: 13px;
-    padding: 16px 20px;
-    font-size: 17px;
+    padding: 15px 20px;
+    font-size: 16px;
     font-weight: bold;
     cursor: pointer;
-    transition: 0.2s;
+    margin-top: 10px;
 }
 
 button:hover {
-    transform: translateY(-3px);
-    opacity: 0.92;
+    opacity: 0.9;
 }
 
 .primary {
@@ -82,21 +80,20 @@ button:hover {
     color: #5734a8;
 }
 
-button:disabled {
-    background: #aaa;
-    cursor: not-allowed;
-    transform: none;
+.menu {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 15px;
+    margin-top: 25px;
 }
+
+.menu button { width: 100%; }
 
 .question {
     background: #f5f1ff;
     border-radius: 14px;
     padding: 20px;
     margin: 18px 0;
-}
-
-.question h3 {
-    margin-top: 0;
 }
 
 .option {
@@ -106,42 +103,21 @@ button:disabled {
     background: white;
     color: #30234c;
     border: 2px solid #e1d8f5;
-    margin-top: 10px;
 }
 
 .option.selected {
     background: #7045d5;
     color: white;
-    border-color: #7045d5;
 }
 
-.hidden {
-    display: none;
-}
+.hidden { display: none; }
 
-.notice {
-    background: #eee7ff;
-    color: #5734a8;
+.notice, .report {
+    background: #f5f1ff;
+    color: #39266d;
     padding: 18px;
     border-radius: 12px;
-    margin-top: 20px;
-    font-weight: bold;
-}
-
-.report {
-    background: #faf8ff;
-    border: 1px solid #e3dcf5;
-    border-radius: 12px;
-    padding: 18px;
     margin: 15px 0;
-}
-
-.report p {
-    line-height: 1.6;
-}
-
-.back {
-    margin-top: 20px;
 }
 
 footer {
@@ -162,8 +138,24 @@ footer {
     <p>Learn • Practice • Improve</p>
 </header>
 
-<!-- HOME PAGE -->
-<section id="home" class="card">
+<!-- STUDENT DETAILS -->
+<section id="studentDetails" class="card">
+    <h2>Student Registration</h2>
+    <p>Please enter your details to continue.</p>
+
+    <label>Student Name</label>
+    <input type="text" id="studentName" placeholder="Enter your full name">
+
+    <label>University Seat Number (USN)</label>
+    <input type="text" id="studentUSN" placeholder="Enter your USN">
+
+    <button class="primary" onclick="continueToPortal()">
+        Continue
+    </button>
+</section>
+
+<!-- HOME -->
+<section id="home" class="card hidden">
     <h2>Welcome!</h2>
     <p>Choose an option to continue.</p>
 
@@ -184,29 +176,28 @@ footer {
     <div id="homeNotice"></div>
 </section>
 
-<!-- EXAM PAGE -->
+<!-- EXAM -->
 <section id="exam" class="card hidden">
     <h2>Java Fundamentals Examination</h2>
     <p>Select one answer for each question.</p>
-
     <div id="questions"></div>
 
     <button class="primary" onclick="submitExam()">Submit Exam</button>
-    <button class="secondary back" onclick="goHome()">Back to Home</button>
+    <button class="secondary" onclick="goHome()">Back to Home</button>
 </section>
 
-<!-- HISTORY PAGE -->
+<!-- HISTORY -->
 <section id="history" class="card hidden">
     <h2>📚 Exam History Report</h2>
     <div id="historyContent"></div>
-    <button class="primary back" onclick="goHome()">Back to Home</button>
+    <button class="primary" onclick="goHome()">Back to Home</button>
 </section>
 
-<!-- RESULT PAGE -->
+<!-- RESULT -->
 <section id="result" class="card hidden">
     <h2>🏆 My Result</h2>
     <div id="resultContent"></div>
-    <button class="primary back" onclick="goHome()">Back to Home</button>
+    <button class="primary" onclick="goHome()">Back to Home</button>
 </section>
 
 <footer>
@@ -216,6 +207,9 @@ footer {
 </div>
 
 <script>
+
+let studentName = "";
+let studentUSN = "";
 
 const quizQuestions = [
     {
@@ -236,7 +230,7 @@ const quizQuestions = [
     {
         question: "Which method is the starting point of a Java program?",
         options: ["start()", "run()", "main()", "init()"],
-        answer: 1
+        answer: 2
     },
     {
         question: "Which symbol is used to end a statement in Java?",
@@ -246,14 +240,26 @@ const quizQuestions = [
 ];
 
 let selectedAnswers = [-1, -1, -1, -1, -1];
-
 let examData = null;
 
 function hideAll() {
-    document.getElementById("home").classList.add("hidden");
-    document.getElementById("exam").classList.add("hidden");
-    document.getElementById("history").classList.add("hidden");
-    document.getElementById("result").classList.add("hidden");
+    ["studentDetails", "home", "exam", "history", "result"]
+    .forEach(id => {
+        document.getElementById(id).classList.add("hidden");
+    });
+}
+
+function continueToPortal() {
+    studentName = document.getElementById("studentName").value.trim();
+    studentUSN = document.getElementById("studentUSN").value.trim();
+
+    if (!studentName || !studentUSN) {
+        alert("Please enter your name and USN.");
+        return;
+    }
+
+    hideAll();
+    document.getElementById("home").classList.remove("hidden");
 }
 
 function goHome() {
@@ -276,7 +282,8 @@ function startExam() {
         <div class="question">
             <h3>Question ${index + 1}: ${q.question}</h3>
             ${q.options.map((option, optionIndex) => `
-                <button class="option" id="option-${index}-${optionIndex}"
+                <button class="option"
+                id="option-${index}-${optionIndex}"
                 onclick="selectOption(${index}, ${optionIndex})">
                     ${String.fromCharCode(65 + optionIndex)}. ${option}
                 </button>
@@ -292,14 +299,12 @@ function selectOption(questionIndex, optionIndex) {
 
     quizQuestions[questionIndex].options.forEach((option, i) => {
         document.getElementById(`option-${questionIndex}-${i}`)
-            .classList.toggle("selected", i === optionIndex);
+        .classList.toggle("selected", i === optionIndex);
     });
 }
 
 function submitExam() {
-    const unanswered = selectedAnswers.some(answer => answer === -1);
-
-    if (unanswered) {
+    if (selectedAnswers.some(answer => answer === -1)) {
         alert("Please answer all five questions before submitting.");
         return;
     }
@@ -328,11 +333,12 @@ function submitExam() {
         date: new Date().toLocaleString()
     };
 
-    document.getElementById("takeExamButton").disabled = true;
-    document.getElementById("takeExamButton").textContent = "Exam Completed";
+    const button = document.getElementById("takeExamButton");
+    button.disabled = true;
+    button.textContent = "Exam Completed";
 
     document.getElementById("homeNotice").innerHTML =
-        '<div class="notice">✅ Exam completed! Thank you for taking the examination.</div>';
+    '<div class="notice">Exam completed! Thank you for taking the examination.</div>';
 
     goHome();
 }
@@ -349,13 +355,12 @@ function showHistory() {
     }
 
     let html = `
-        <div class="report">
-            <h3>Exam History Report</h3>
-            <p><b>Date:</b> ${examData.date}</p>
-            <p><b>Score:</b> ${examData.score}/${examData.total}</p>
-            <p><b>Wrong answers:</b> ${examData.wrongAnswers.length}</p>
-        </div>
-    `;
+    <div class="report">
+        <h3>Exam History Report</h3>
+        <p><b>Date:</b> ${examData.date}</p>
+        <p><b>Score:</b> ${examData.score}/${examData.total}</p>
+        <p><b>Wrong answers:</b> ${examData.wrongAnswers.length}</p>
+    </div>`;
 
     if (examData.wrongAnswers.length === 0) {
         html += "<p>Excellent! All answers are correct.</p>";
@@ -381,20 +386,20 @@ function showResult() {
     const content = document.getElementById("resultContent");
 
     if (!examData) {
-        content.innerHTML = "<p>Your result will appear here after completing the exam.</p>";
+        content.innerHTML =
+        "<p>Your result will appear here after completing the exam.</p>";
         return;
     }
 
     let html = `
-        <div class="report">
-            <p><b>Student Name:</b> K Nisha</p>
-            <p><b>USN:</b> Not entered</p>
-            <p><b>Exam:</b> Java Fundamentals</p>
-            <p><b>Correct answers:</b> ${examData.score}</p>
-            <p><b>Wrong answers:</b> ${examData.wrongAnswers.length}</p>
-            <p><b>Total questions:</b> ${examData.total}</p>
-        </div>
-    `;
+    <div class="report">
+        <p><b>Student Name:</b> ${studentName}</p>
+        <p><b>USN:</b> ${studentUSN}</p>
+        <p><b>Exam:</b> Java Fundamentals</p>
+        <p><b>Correct answers:</b> ${examData.score}</p>
+        <p><b>Wrong answers:</b> ${examData.wrongAnswers.length}</p>
+        <p><b>Total questions:</b> ${examData.total}</p>
+    </div>`;
 
     quizQuestions.forEach((q, index) => {
         const correct = selectedAnswers[index] === q.answer;
@@ -417,4 +422,4 @@ function showResult() {
 </script>
 
 </body>
-</html>
+</html>S
