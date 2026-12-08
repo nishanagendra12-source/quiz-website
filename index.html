@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quiz Website</title>
+
+<style>
+* {
+    box-sizing: border-box;
+    font-family: 'Segoe UI', Arial, sans-serif;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    background: linear-gradient(135deg, #17152f, #39266d, #7145a8);
+    color: white;
+}
+
+.container {
+    max-width: 850px;
+    margin: auto;
+    padding: 35px 20px;
+}
+
+header {
+    text-align: center;
+    margin-bottom: 35px;
+}
+
+header h1 {
+    font-size: 36px;
+    margin-bottom: 8px;
+}
+
+header p {
+    color: #d8caff;
+}
+
+.card {
+    background: white;
+    color: #292044;
+    padding: 30px;
+    border-radius: 22px;
+    box-shadow: 0 12px 35px #100c2c66;
+}
+
+h2 {
+    margin-top: 0;
+}
+
+.menu {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 18px;
+    margin-top: 25px;
+}
+
+button {
+    border: none;
+    border-radius: 13px;
+    padding: 16px 20px;
+    font-size: 17px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+button:hover {
+    transform: translateY(-3px);
+    opacity: 0.92;
+}
+
+.primary {
+    background: #7045d5;
+    color: white;
+}
+
+.secondary {
+    background: #eee7ff;
+    color: #5734a8;
+}
+
+button:disabled {
+    background: #aaa;
+    cursor: not-allowed;
+    transform: none;
+}
+
+.question {
+    background: #f5f1ff;
+    border-radius: 14px;
+    padding: 20px;
+    margin: 18px 0;
+}
+
+.question h3 {
+    margin-top: 0;
+}
+
+.option {
+    display: block;
+    width: 100%;
+    text-align: left;
+    background: white;
+    color: #30234c;
+    border: 2px solid #e1d8f5;
+    margin-top: 10px;
+}
+
+.option.selected {
+    background: #7045d5;
+    color: white;
+    border-color: #7045d5;
+}
+
+.hidden {
+    display: none;
+}
+
+.notice {
+    background: #eee7ff;
+    color: #5734a8;
+    padding: 18px;
+    border-radius: 12px;
+    margin-top: 20px;
+    font-weight: bold;
+}
+
+.report {
+    background: #faf8ff;
+    border: 1px solid #e3dcf5;
+    border-radius: 12px;
+    padding: 18px;
+    margin: 15px 0;
+}
+
+.report p {
+    line-height: 1.6;
+}
+
+.back {
+    margin-top: 20px;
+}
+
+footer {
+    text-align: center;
+    color: #d8caff;
+    margin-top: 30px;
+    font-size: 13px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<header>
+    <h1>✨ Quiz Portal</h1>
+    <p>Learn • Practice • Improve</p>
+</header>
+
+<!-- HOME PAGE -->
+<section id="home" class="card">
+    <h2>Welcome!</h2>
+    <p>Choose an option to continue.</p>
+
+    <div class="menu">
+        <button id="takeExamButton" class="primary" onclick="startExam()">
+            📝 Take Exam
+        </button>
+
+        <button class="secondary" onclick="showHistory()">
+            📚 Exam History
+        </button>
+
+        <button class="secondary" onclick="showResult()">
+            🏆 My Result
+        </button>
+    </div>
+
+    <div id="homeNotice"></div>
+</section>
+
+<!-- EXAM PAGE -->
+<section id="exam" class="card hidden">
+    <h2>Java Fundamentals Examination</h2>
+    <p>Select one answer for each question.</p>
+
+    <div id="questions"></div>
+
+    <button class="primary" onclick="submitExam()">Submit Exam</button>
+    <button class="secondary back" onclick="goHome()">Back to Home</button>
+</section>
+
+<!-- HISTORY PAGE -->
+<section id="history" class="card hidden">
+    <h2>📚 Exam History Report</h2>
+    <div id="historyContent"></div>
+    <button class="primary back" onclick="goHome()">Back to Home</button>
+</section>
+
+<!-- RESULT PAGE -->
+<section id="result" class="card hidden">
+    <h2>🏆 My Result</h2>
+    <div id="resultContent"></div>
+    <button class="primary back" onclick="goHome()">Back to Home</button>
+</section>
+
+<footer>
+    Quiz Portal | Student Examination Website
+</footer>
+
+</div>
+
+<script>
+
+const quizQuestions = [
+    {
+        question: "Which programming language is used in this project?",
+        options: ["Python", "Java", "C", "JavaScript"],
+        answer: 1
+    },
+    {
+        question: "Who developed Java?",
+        options: ["Microsoft", "Google", "Sun Microsystems", "IBM"],
+        answer: 2
+    },
+    {
+        question: "Which keyword is used to create a class in Java?",
+        options: ["class", "create", "object", "define"],
+        answer: 0
+    },
+    {
+        question: "Which method is the starting point of a Java program?",
+        options: ["start()", "run()", "main()", "init()"],
+        answer: 1
+    },
+    {
+        question: "Which symbol is used to end a statement in Java?",
+        options: [".", ":", ";", ","],
+        answer: 2
+    }
+];
+
+let selectedAnswers = [-1, -1, -1, -1, -1];
+
+let examData = null;
+
+function hideAll() {
+    document.getElementById("home").classList.add("hidden");
+    document.getElementById("exam").classList.add("hidden");
+    document.getElementById("history").classList.add("hidden");
+    document.getElementById("result").classList.add("hidden");
+}
+
+function goHome() {
+    hideAll();
+    document.getElementById("home").classList.remove("hidden");
+}
+
+function startExam() {
+    if (examData) return;
+
+    selectedAnswers = [-1, -1, -1, -1, -1];
+
+    hideAll();
+    document.getElementById("exam").classList.remove("hidden");
+
+    let html = "";
+
+    quizQuestions.forEach((q, index) => {
+        html += `
+        <div class="question">
+            <h3>Question ${index + 1}: ${q.question}</h3>
+            ${q.options.map((option, optionIndex) => `
+                <button class="option" id="option-${index}-${optionIndex}"
+                onclick="selectOption(${index}, ${optionIndex})">
+                    ${String.fromCharCode(65 + optionIndex)}. ${option}
+                </button>
+            `).join("")}
+        </div>`;
+    });
+
+    document.getElementById("questions").innerHTML = html;
+}
+
+function selectOption(questionIndex, optionIndex) {
+    selectedAnswers[questionIndex] = optionIndex;
+
+    quizQuestions[questionIndex].options.forEach((option, i) => {
+        document.getElementById(`option-${questionIndex}-${i}`)
+            .classList.toggle("selected", i === optionIndex);
+    });
+}
+
+function submitExam() {
+    const unanswered = selectedAnswers.some(answer => answer === -1);
+
+    if (unanswered) {
+        alert("Please answer all five questions before submitting.");
+        return;
+    }
+
+    let score = 0;
+    let wrongAnswers = [];
+
+    quizQuestions.forEach((q, index) => {
+        if (selectedAnswers[index] === q.answer) {
+            score++;
+        } else {
+            wrongAnswers.push({
+                number: index + 1,
+                question: q.question,
+                yourAnswer: q.options[selectedAnswers[index]],
+                correctAnswer: q.options[q.answer]
+            });
+        }
+    });
+
+    examData = {
+        score: score,
+        total: quizQuestions.length,
+        answers: [...selectedAnswers],
+        wrongAnswers: wrongAnswers,
+        date: new Date().toLocaleString()
+    };
+
+    document.getElementById("takeExamButton").disabled = true;
+    document.getElementById("takeExamButton").textContent = "Exam Completed";
+
+    document.getElementById("homeNotice").innerHTML =
+        '<div class="notice">✅ Exam completed! Thank you for taking the examination.</div>';
+
+    goHome();
+}
+
+function showHistory() {
+    hideAll();
+    document.getElementById("history").classList.remove("hidden");
+
+    const content = document.getElementById("historyContent");
+
+    if (!examData) {
+        content.innerHTML = "<p>No exam history available yet.</p>";
+        return;
+    }
+
+    let html = `
+        <div class="report">
+            <h3>Exam History Report</h3>
+            <p><b>Date:</b> ${examData.date}</p>
+            <p><b>Score:</b> ${examData.score}/${examData.total}</p>
+            <p><b>Wrong answers:</b> ${examData.wrongAnswers.length}</p>
+        </div>
+    `;
+
+    if (examData.wrongAnswers.length === 0) {
+        html += "<p>Excellent! All answers are correct.</p>";
+    } else {
+        examData.wrongAnswers.forEach(item => {
+            html += `
+            <div class="report">
+                <h3>Question ${item.number}</h3>
+                <p>${item.question}</p>
+                <p><b>Your answer:</b> ${item.yourAnswer}</p>
+                <p><b>Correct answer:</b> ${item.correctAnswer}</p>
+            </div>`;
+        });
+    }
+
+    content.innerHTML = html;
+}
+
+function showResult() {
+    hideAll();
+    document.getElementById("result").classList.remove("hidden");
+
+    const content = document.getElementById("resultContent");
+
+    if (!examData) {
+        content.innerHTML = "<p>Your result will appear here after completing the exam.</p>";
+        return;
+    }
+
+    let html = `
+        <div class="report">
+            <p><b>Student Name:</b> K Nisha</p>
+            <p><b>USN:</b> Not entered</p>
+            <p><b>Exam:</b> Java Fundamentals</p>
+            <p><b>Correct answers:</b> ${examData.score}</p>
+            <p><b>Wrong answers:</b> ${examData.wrongAnswers.length}</p>
+            <p><b>Total questions:</b> ${examData.total}</p>
+        </div>
+    `;
+
+    quizQuestions.forEach((q, index) => {
+        const correct = selectedAnswers[index] === q.answer;
+
+        html += `
+        <div class="report">
+            <h3>Question ${index + 1}</h3>
+            <p>${q.question}</p>
+            <p><b>Your answer:</b> ${q.options[selectedAnswers[index]]}</p>
+            <p><b>Correct answer:</b> ${q.options[q.answer]}</p>
+            <p><b>Feedback:</b> ${correct
+                ? "Your answer is correct."
+                : "Review this question and practise again."}</p>
+        </div>`;
+    });
+
+    content.innerHTML = html;
+}
+
+</script>
+
+</body>
+</html>
