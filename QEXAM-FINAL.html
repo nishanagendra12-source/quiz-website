@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Q.EXAM - Examination Portal</title>
+<style>
+*{box-sizing:border-box}
+body{
+margin:0;padding:25px 15px;min-height:100vh;
+font-family:Arial,sans-serif;
+background:linear-gradient(135deg,#10051f,#351451,#16082c);
+color:white;display:flex;justify-content:center;align-items:center
+}
+.container{
+width:100%;max-width:650px;margin:auto;padding:35px;
+background:#211333;border:1px solid #8053a5;
+border-radius:20px;box-shadow:0 10px 40px #09020f
+}
+.hidden{display:none!important}
+h1{color:#d9b5ff;font-size:45px}
+h2{color:#d9b5ff;line-height:1.5}
+p{line-height:1.6}
+input:not([type="radio"]){
+display:block;width:100%;padding:14px;margin:13px 0;
+border:none;border-radius:9px;font-size:16px
+}
+button{
+padding:14px 22px;margin:8px 5px;border:none;
+border-radius:9px;background:#9852e8;color:white;
+font-weight:bold;cursor:pointer
+}
+button:hover{background:#c084fc;color:#211333}
+#questionTitle{font-size:24px;line-height:1.5}
+#questionArea{display:flex;flex-direction:column;gap:13px;margin:25px 0}
+#questionArea label{
+display:flex;align-items:center;gap:14px;padding:17px;
+background:#38234e;border:1px solid #79539a;
+border-radius:10px;cursor:pointer
+}
+#questionArea input[type="radio"]{
+width:19px;height:19px;accent-color:#c084fc
+}
+#historyArea,#resultArea{overflow-wrap:anywhere}
+.question-result{
+background:#38234e;border:1px solid #79539a;
+border-radius:10px;padding:15px;margin:13px 0
+}
+.correct{color:#75e6a0;font-weight:bold}
+.wrong{color:#ff9292;font-weight:bold}
+@media(max-width:600px){
+.container{padding:22px}h1{font-size:35px}
+#questionTitle{font-size:20px}
+}
+</style>
+</head>
+<body>
+
+<div class="container" id="home">
+<h1>Q.EXAM</h1>
+<p>Quiz and Examination Management System</p>
+<p>Test Your Knowledge. Track Your Progress.</p>
+<button onclick="showPage('register')">NEW REGISTRATION</button>
+<button onclick="showPage('login')">LOGIN</button>
+</div>
+
+<div class="container hidden" id="register">
+<h2>Student Registration</h2>
+<input id="regName" placeholder="Full Name">
+<input id="regUsn" placeholder="USN">
+<input id="regEmail" placeholder="Email">
+<input id="regPassword" type="password" placeholder="Password">
+<button onclick="register()">REGISTER</button>
+<button onclick="showPage('home')">BACK</button>
+</div>
+
+<div class="container hidden" id="login">
+<h2>Student Login</h2>
+<input id="loginId" placeholder="Email or USN">
+<input id="loginPassword" type="password" placeholder="Password">
+<button onclick="login()">LOGIN</button>
+<button onclick="showPage('home')">BACK</button>
+</div>
+
+<div class="container hidden" id="dashboard">
+<h2>Welcome to Q.EXAM</h2>
+<p id="studentInfo"></p>
+<button onclick="startExam()">TAKE EXAM</button>
+<button onclick="showHistory()">EXAM HISTORY</button>
+<button onclick="showResults()">MY RESULTS</button>
+<button onclick="logout()">LOGOUT</button>
+</div>
+
+<div class="container hidden" id="exam">
+<h2 id="questionTitle"></h2>
+<div id="questionArea"></div>
+<button onclick="nextQuestion()" id="nextButton">NEXT</button>
+</div>
+
+<div class="container hidden" id="result">
+<h2>EXAM COMPLETED!</h2>
+<h3 id="score"></h3>
+<p id="feedback"></p>
+<button onclick="showPage('dashboard')">DASHBOARD</button>
+</div>
+
+<div class="container hidden" id="history">
+<h2>EXAM HISTORY</h2>
+<div id="historyArea"></div>
+<button onclick="showPage('dashboard')">BACK</button>
+</div>
+
+<div class="container hidden" id="results">
+<h2>MY RESULTS</h2>
+<div id="resultArea"></div>
+<button onclick="showPage('dashboard')">BACK</button>
+</div>
+
+<script>
+const questions=[
+{question:"Which language is used to develop this application?",options:["Python","Java","C++","HTML"],answer:1},
+{question:"Which company developed Java?",options:["Microsoft","Google","Sun Microsystems","Apple"],answer:2},
+{question:"Which keyword is used to create a class?",options:["class","create","newclass","object"],answer:0},
+{question:"Which method is the starting point of Java?",options:["start()","main()","run()","begin()"],answer:1},
+{question:"Which symbol ends a Java statement?",options:[".",":",";",","],answer:2}
+];
+
+let currentUser=null,currentQuestion=0,selectedAnswers=[];
+
+function showPage(id){
+document.querySelectorAll(".container").forEach(p=>p.classList.add("hidden"));
+document.getElementById(id).classList.remove("hidden");
+}
+
+function register(){
+let name=document.getElementById("regName").value.trim();
+let usn=document.getElementById("regUsn").value.trim();
+let email=document.getElementById("regEmail").value.trim().toLowerCase();
+let password=document.getElementById("regPassword").value;
+if(!name||!usn||!email||!password){alert("Please fill all details!");return}
+if(password.length<8){alert("Password must have at least 8 characters.");return}
+let users=JSON.parse(localStorage.getItem("qUsers"))||[];
+if(users.some(u=>u.email===email||u.usn.toLowerCase()===usn.toLowerCase())){
+alert("Email or USN already registered!");return
+}
+users.push({name,usn,email,password});
+localStorage.setItem("qUsers",JSON.stringify(users));
+alert("Registration successful! Please login.");
+document.getElementById("regName").value="";
+document.getElementById("regUsn").value="";
+document.getElementById("regEmail").value="";
+document.getElementById("regPassword").value="";
+showPage("login");
+}
+
+function login(){
+let id=document.getElementById("loginId").value.trim().toLowerCase();
+let password=document.getElementById("loginPassword").value;
+let users=JSON.parse(localStorage.getItem("qUsers"))||[];
+let user=users.find(u=>(u.email===id||u.usn.toLowerCase()===id)&&u.password===password);
+if(!user){alert("Invalid login details!");return}
+currentUser=user;
+document.getElementById("studentInfo").innerText="Name: "+user.name+" | USN: "+user.usn;
+document.getElementById("loginId").value="";
+document.getElementById("loginPassword").value="";
+showPage("dashboard");
+}
+
+function startExam(){
+currentQuestion=0;selectedAnswers=[];showPage("exam");displayQuestion();
+}
+
+function displayQuestion(){
+let q=questions[currentQuestion];
+document.getElementById("questionTitle").innerText="Question "+(currentQuestion+1)+" of 5: "+q.question;
+let area=document.getElementById("questionArea");area.innerHTML="";
+q.options.forEach((option,index)=>{
+let label=document.createElement("label");
+let radio=document.createElement("input");
+radio.type="radio";radio.name="answer";radio.value=index;
+if(selectedAnswers[currentQuestion]===index)radio.checked=true;
+label.appendChild(radio);label.appendChild(document.createTextNode(option));
+area.appendChild(label);
+});
+document.getElementById("nextButton").innerText=currentQuestion===4?"SUBMIT EXAM":"NEXT";
+}
+
+function nextQuestion(){
+let selected=document.querySelector('input[name="answer"]:checked');
+if(!selected){alert("Please select an answer!");return}
+selectedAnswers[currentQuestion]=Number(selected.value);
+if(currentQuestion<4){currentQuestion++;displayQuestion()}
+else{finishExam()}
+}
+
+function finishExam(){
+let score=0;
+questions.forEach((q,i)=>{if(selectedAnswers[i]===q.answer)score++});
+let record={
+name:currentUser.name,usn:currentUser.usn,score:score,total:5,
+date:new Date().toLocaleString(),answers:selectedAnswers
+};
+let all=JSON.parse(localStorage.getItem("qResults"))||[];
+all.push(record);localStorage.setItem("qResults",JSON.stringify(all));
+document.getElementById("score").innerText="Your Score: "+score+" / 5";
+document.getElementById("feedback").innerText=
+score===5?"Excellent! Perfect performance!":
+score>=3?"Good job! Keep practising!":"Keep learning and try again!";
+showPage("result");
+}
+
+function getMyResults(){
+let all=JSON.parse(localStorage.getItem("qResults"))||[];
+return all.filter(r=>r.usn===currentUser.usn);
+}
+
+function showHistory(){
+let area=document.getElementById("historyArea");
+let records=getMyResults();area.innerHTML="";
+if(!records.length)area.innerText="No exam history available.";
+records.forEach((r,index)=>{
+let section=document.createElement("div");
+section.className="question-result";
+let heading=document.createElement("h3");
+heading.textContent="Exam "+(index+1);
+section.appendChild(heading);
+let details=document.createElement("p");
+details.textContent="Date: "+r.date+" | Score: "+r.score+"/"+r.total;
+section.appendChild(details);
+questions.forEach((q,i)=>{
+let p=document.createElement("p");
+let chosen=r.answers[i];
+p.textContent="Question Number "+(i+1)+": "+q.question+
+" | Your answer: "+(chosen===undefined?"Not answered":q.options[chosen])+
+" | Correct answer: "+q.options[q.answer]+
+" | "+(chosen===q.answer?"Correct":"Wrong");
+p.className=chosen===q.answer?"correct":"wrong";
+section.appendChild(p);
+});
+area.appendChild(section);
+});
+showPage("history");
+}
+
+function showResults(){
+let area=document.getElementById("resultArea");
+let records=getMyResults();area.innerHTML="";
+if(!records.length)area.innerText="No results available yet.";
+records.forEach((r,index)=>{
+let section=document.createElement("div");
+section.className="question-result";
+let heading=document.createElement("h3");
+heading.textContent="Exam "+(index+1);
+section.appendChild(heading);
+let details=document.createElement("p");
+details.textContent="Name: "+r.name+" | USN: "+r.usn+
+" | Date: "+r.date+" | Correct: "+r.score+
+" | Wrong: "+(r.total-r.score)+" | Score: "+r.score+"/"+r.total;
+section.appendChild(details);
+
+questions.forEach((q,i)=>{
+let item=document.createElement("div");
+item.className="question-result";
+let chosen=r.answers[i];
+let title=document.createElement("h3");
+title.textContent="Question Number "+(i+1);
+item.appendChild(title);
+let question=document.createElement("p");
+question.textContent=q.question;
+item.appendChild(question);
+let yourAnswer=document.createElement("p");
+yourAnswer.textContent="Your Answer: "+(chosen===undefined?"Not answered":q.options[chosen]);
+item.appendChild(yourAnswer);
+let correctAnswer=document.createElement("p");
+correctAnswer.textContent="Correct Answer: "+q.options[q.answer];
+item.appendChild(correctAnswer);
+let status=document.createElement("p");
+status.textContent=chosen===q.answer?"Status: CORRECT":"Status: WRONG";
+status.className=chosen===q.answer?"correct":"wrong";
+item.appendChild(status);
+section.appendChild(item);
+});
+area.appendChild(section);
+});
+showPage("results");
+}
+
+function logout(){currentUser=null;showPage("home")}
+</script>
+</body>
+</html>
